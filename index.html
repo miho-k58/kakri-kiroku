@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>係の記録帳</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'M PLUS Rounded 1c',sans-serif;background:#FEF8EE;min-height:100vh;color:#333;-webkit-tap-highlight-color:transparent}
+.header{background:linear-gradient(135deg,#FF8C69,#FF5E62);padding:14px 18px;display:flex;align-items:center;gap:12px;color:white;box-shadow:0 2px 16px rgba(255,100,100,0.25)}
+.header h1{font-size:19px;font-weight:800;letter-spacing:0.04em;flex:1}
+.sheet-btn{background:rgba(255,255,255,0.22);border:none;color:white;border-radius:12px;padding:7px 13px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background 0.15s}
+.sheet-btn:hover{background:rgba(255,255,255,0.35)}
+.sheet-btn.off{opacity:0.35;cursor:default}
+.tabs{display:flex;background:white;border-bottom:2px solid #f0ece5}
+.tab{flex:1;padding:12px 6px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;border-bottom:3px solid transparent;color:#bbb;transition:all 0.2s;font-family:'M PLUS Rounded 1c',sans-serif}
+.tab.active{color:#FF6B55;border-bottom-color:#FF6B55}
+.content{padding:14px;max-width:540px;margin:0 auto}
+
+/* GAS未設定バナー */
+.setup-banner{background:#FFF3CD;border:2px solid #FFCD39;border-radius:16px;padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.setup-banner:hover{background:#FFF0B3}
+.setup-banner .icon{font-size:24px;flex-shrink:0}
+.setup-banner .text{flex:1;font-size:13px;font-weight:700;color:#856404;line-height:1.5}
+.setup-banner .arrow{font-size:18px;color:#856404}
+
+.date-strip{display:flex;align-items:center;justify-content:space-between;background:white;border-radius:16px;padding:12px 16px;margin-bottom:13px;box-shadow:0 2px 10px rgba(0,0,0,0.06)}
+.nav-btn{background:none;border:2px solid #FFD0C0;color:#FF8C69;cursor:pointer;width:34px;height:34px;border-radius:11px;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:inherit}
+.nav-btn:hover{background:#FFF0EB}
+.date-label{font-size:16px;font-weight:800;text-align:center}
+.today-pill{display:inline-block;background:#FFEAA7;color:#C19010;font-size:10px;font-weight:800;padding:2px 8px;border-radius:8px;margin-left:6px;vertical-align:middle}
+.duty-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.duty-card{background:white;border-radius:20px;padding:16px 14px 14px;cursor:pointer;transition:transform 0.12s;box-shadow:0 2px 10px rgba(0,0,0,0.055);border-top:5px solid var(--c);position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}
+.duty-card:active{transform:scale(0.94)}
+.duty-card.recorded{opacity:0.65}
+.duty-emoji{font-size:30px;margin-bottom:6px;display:block}
+.duty-name{font-size:14px;font-weight:800;color:#333;margin-bottom:7px}
+.duty-who{font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;display:inline-block}
+.duty-who.done{color:white}
+.duty-who.none{background:#F5F0E8;color:#CCC}
+.done-stamp{position:absolute;top:8px;right:9px;font-size:16px;opacity:0.22}
+
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.45);display:flex;align-items:flex-end;justify-content:center;z-index:100;animation:fIn 0.15s}
+@keyframes fIn{from{opacity:0}to{opacity:1}}
+.modal-box{background:white;border-radius:28px 28px 0 0;padding:24px 20px 32px;width:100%;max-width:540px;animation:slideUp 0.22s ease}
+@keyframes slideUp{from{transform:translateY(60px)}to{transform:none}}
+.modal-icon{font-size:44px;text-align:center;margin-bottom:4px}
+.modal-title{font-size:18px;font-weight:800;text-align:center;margin-bottom:6px}
+.modal-sub{font-size:13px;color:#AAA;text-align:center;margin-bottom:18px}
+.name-input{width:100%;border:2.5px solid #EEE9E0;border-radius:16px;padding:15px 18px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:20px;font-weight:700;outline:none;background:#FFFDF8;text-align:center;margin-bottom:12px;transition:border 0.15s}
+.name-input:focus{border-color:#FF8C69}
+.name-input::placeholder{color:#DDD;font-weight:400;font-size:16px}
+
+.char-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.char-btn{background:#F8F5FF;border:3px solid #E8E0FF;border-radius:20px;padding:12px 6px;cursor:pointer;text-align:center;transition:all 0.15s;font-family:'M PLUS Rounded 1c',sans-serif;-webkit-user-select:none;user-select:none}
+.char-btn:active{transform:scale(0.88);background:#EDE5FF;border-color:#A29BFE}
+.char-btn:hover{border-color:#A29BFE;background:#EDE5FF}
+.char-face{font-size:34px;display:block;line-height:1;margin-bottom:5px}
+.char-name{font-size:11px;font-weight:800;color:#555}
+
+.rec-btn{width:100%;padding:16px;border:none;border-radius:16px;background:var(--c,#FF6B55);color:white;font-family:'M PLUS Rounded 1c',sans-serif;font-size:16px;font-weight:800;cursor:pointer;margin-bottom:10px;letter-spacing:0.04em}
+.rec-btn:active{transform:scale(0.98)}
+.rec-btn:disabled{opacity:0.45;cursor:default}
+.cancel-btn{width:100%;padding:13px;border:none;background:#F5F2EE;border-radius:16px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:14px;font-weight:700;cursor:pointer;color:#999}
+.cancel-btn:hover{background:#EEE}
+.smsg{font-size:12px;padding:8px 14px;border-radius:10px;margin-bottom:10px;text-align:center;font-weight:700}
+.s-ok{background:#E8F5E9;color:#2E7D32}
+.s-err{background:#FFEBEE;color:#C62828}
+.s-info{background:#F5F0E8;color:#999}
+.s-send{background:#E8F4FD;color:#1565C0}
+.success-wrap{text-align:center;padding:8px 0 10px}
+.success-wrap .big{font-size:54px;display:block;margin-bottom:8px;animation:pop 0.35s cubic-bezier(.36,.07,.19,.97)}
+@keyframes pop{0%{transform:scale(0.4)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+.hist-date-h{font-size:11px;font-weight:800;color:#CCC;margin:14px 0 7px;letter-spacing:0.07em}
+.hist-row{background:white;border-radius:14px;padding:12px 14px;margin-bottom:6px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 6px rgba(0,0,0,0.05)}
+.hist-emoji{font-size:22px;width:34px;text-align:center;flex-shrink:0}
+.hist-info{flex:1;min-width:0}
+.hist-duty{font-size:14px;font-weight:800}
+.hist-meta{font-size:11px;color:#AAA;margin-top:1px}
+.hist-face{font-size:24px;flex-shrink:0}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-ok{background:#66BB6A}
+.dot-no{background:#EEE}
+
+/* Settings */
+.section-card{background:white;border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 2px 10px rgba(0,0,0,0.05)}
+.sec-t{font-size:11px;font-weight:800;color:#CCC;margin-bottom:14px;letter-spacing:0.07em}
+
+/* GAS URL入力エリア - 目立たせる */
+.gas-setup-card{background:white;border-radius:20px;padding:18px;margin-bottom:13px;box-shadow:0 2px 10px rgba(0,0,0,0.05);border:2px solid #FFD0C0}
+.gas-setup-title{font-size:13px;font-weight:800;color:#FF7055;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.flabel{font-size:12px;font-weight:700;color:#AAA;margin-bottom:5px;display:block}
+.url-in{width:100%;border:2px solid #EEE9E0;border-radius:12px;padding:11px 14px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:12px;outline:none;background:#FFFDF8;margin-bottom:10px}
+.url-in:focus{border-color:#FF8C69}
+.url-in.filled{border-color:#66BB6A;background:#F1FAF1}
+.save-btn{background:#FF7055;color:white;border:none;border-radius:12px;padding:11px 24px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:14px;font-weight:700;cursor:pointer;width:100%}
+.save-btn:hover{background:#FF5A3D}
+
+.code-block{background:#F8F5F0;border-radius:12px;padding:12px;font-family:monospace;font-size:10.5px;color:#555;white-space:pre;overflow-x:auto;margin-bottom:10px;border:1px solid #EEE9E0;line-height:1.55;max-height:200px;overflow-y:auto}
+.copy-btn{background:#EEE9E0;border:none;border-radius:10px;padding:9px 16px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:12px;font-weight:700;cursor:pointer;color:#666;margin-bottom:14px}
+.copy-btn.copied{background:#E8F5E9;color:#2E7D32}
+.steps{font-size:12px;color:#888;line-height:2.1;padding-left:16px;margin-bottom:14px}
+.steps li{margin-bottom:1px}
+.list-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F5F0EA}
+.list-item:last-child{border-bottom:none}
+.item-emoji{font-size:20px;width:28px;text-align:center}
+.item-label{flex:1;font-size:14px;font-weight:700}
+.del-btn{background:none;border:none;color:#FFB3B3;cursor:pointer;font-size:22px;padding:4px;line-height:1;font-family:inherit}
+.del-btn:hover{color:#FF5555}
+.add-row{display:flex;gap:7px;margin-top:13px}
+.ti{flex:1;border:2px solid #EEE9E0;border-radius:12px;padding:10px 13px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:13px;outline:none;background:#FFFDF8}
+.ti:focus{border-color:#FF8C69}
+.ep{width:50px;border:2px solid #EEE9E0;border-radius:12px;padding:10px;text-align:center;font-size:18px;font-family:inherit;outline:none;background:#FFFDF8}
+.ep:focus{border-color:#FF8C69}
+.add-btn{background:#FF7055;color:white;border:none;border-radius:12px;padding:10px 16px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.add-btn:hover{background:#FF5A3D}
+.danger-box{background:#FFF5F5;border-radius:16px;padding:16px;margin-bottom:13px}
+.danger-t{font-size:11px;font-weight:800;color:#FFAAAA;margin-bottom:12px;letter-spacing:0.06em}
+.danger-btn{background:#FF6B6B;color:white;border:none;border-radius:11px;padding:9px 18px;font-family:'M PLUS Rounded 1c',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.empty{text-align:center;padding:48px 20px;color:#CCC}
+.empty .icon{font-size:48px;display:block;margin-bottom:10px}
+.empty p{font-size:14px;font-weight:700;color:#DDD;margin-bottom:4px}
+.empty small{font-size:12px}
+</style>
+</head>
+<body>
+<div class="header">
+  <span style="font-size:26px">📋</span>
+  <h1>係の記録帳</h1>
+  <button class="sheet-btn off" id="sbtn" onclick="openSheet()">📊 シートを開く</button>
+</div>
+<div class="tabs">
+  <div class="tab active" data-tab="today" onclick="sw('today')">📅 今日の係</div>
+  <div class="tab" data-tab="history" onclick="sw('history')">📝 記録</div>
+  <div class="tab" data-tab="settings" onclick="sw('settings')">⚙️ 設定</div>
+</div>
+<div id="tab-today" class="content"></div>
+<div id="tab-history" class="content" style="display:none"></div>
+<div id="tab-settings" class="content" style="display:none"></div>
+<div id="modal" style="display:none" class="modal-overlay" onclick="closeBg(event)">
+  <div class="modal-box" id="mi" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+const DAYS=['日','月','火','水','木','金','土'];
+const COLS=[{c:'#FF6B6B'},{c:'#F9A825'},{c:'#26C6DA'},{c:'#66BB6A'},{c:'#A29BFE'},{c:'#FD79A8'}];
+const BOY_FACES=['👦🏻','👦🏼','👦🏽','👦🏾','👦🏿','🧒🏻','🧒🏼','🧒🏽','🧒🏾','🧒🏿','👦','🧒','🙋🏻‍♂️','🙋🏼‍♂️','🙋🏽‍♂️','🙋🏾‍♂️'];
+
+const DEF_DUTIES=[
+  {id:'d1',name:'こんだて',   emoji:'🍽️',charPick:false},
+  {id:'d2',name:'ほけんカード',emoji:'🏥',charPick:false},
+  {id:'d3',name:'ゴミすて',   emoji:'🗑️',charPick:true},
+  {id:'d4',name:'でんき',     emoji:'💡',charPick:false},
+  {id:'d5',name:'よてい',     emoji:'📅',charPick:false},
+  {id:'d6',name:'じかんわり', emoji:'⏰',charPick:false}
+];
+const DEF_STUDENTS=[
+  {id:'s1',name:'1番'},{id:'s2',name:'2番'},{id:'s3',name:'3番'},
+  {id:'s4',name:'4番'},{id:'s5',name:'5番'},{id:'s6',name:'6番'},
+  {id:'s7',name:'7番'},{id:'s8',name:'8番'}
+];
+const GAS_SCRIPT=`function doPost(e) {
+  try {
+    var d = JSON.parse(e.postData.contents);
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    sheet.appendRow([d.date, d.time, d.duty, d.name, new Date()]);
+    return ContentService
+      .createTextOutput(JSON.stringify({status:'ok'}))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({status:'error',msg:String(err)}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+function doGet(e) {
+  return ContentService
+    .createTextOutput('係の記録帳: OK')
+    .setMimeType(ContentService.MimeType.TEXT);
+}`;
+
+let duties=[], students=[], records=[], gasUrl='', sheetUrl='';
+let curDate=new Date(), curTab='today', pickD=null;
+
+// ---- ストレージ（window.storage優先、localStorage フォールバック）----
+async function load(k) {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get(k);
+      return r ? JSON.parse(r.value) : null;
+    }
+  } catch {}
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch {}
+  return null;
+}
+async function save(k, v) {
+  try {
+    if (window.storage) { await window.storage.set(k, JSON.stringify(v)); return; }
+  } catch {}
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+}
+
+async function init() {
+  duties   = await load('dts8') || DEF_DUTIES;
+  students = await load('stu8') || DEF_STUDENTS;
+  records  = await load('rcs8') || [];
+  gasUrl   = await load('gasU8') || '';
+  sheetUrl = await load('shU8')  || '';
+  updSBtn();
+  render();
+}
+
+function updSBtn(){
+  const b=document.getElementById('sbtn');
+  sheetUrl ? b.classList.remove('off') : b.classList.add('off');
+}
+function openSheet(){ if(sheetUrl) window.open(sheetUrl,'_blank'); }
+
+function sw(t){
+  curTab=t;
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===t));
+  ['today','history','settings'].forEach(n=>
+    document.getElementById('tab-'+n).style.display=n===t?'block':'none');
+  render();
+}
+function dk(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function jpD(d){return (d.getMonth()+1)+'月'+d.getDate()+'日（'+DAYS[d.getDay()]+'）'}
+function isToday(d){return dk(d)===dk(new Date())}
+function getFace(i){return BOY_FACES[i%BOY_FACES.length]}
+function render(){
+  if(curTab==='today') renderToday();
+  else if(curTab==='history') renderHistory();
+  else renderSettings();
+}
+
+// ---- Today ----
+function renderToday(){
+  const key=dk(curDate), tr=records.filter(r=>r.date===key);
+  let h='';
+
+  // GAS未設定バナー
+  if(!gasUrl){
+    h+=`<div class="setup-banner" onclick="sw('settings')">
+      <span class="icon">⚠️</span>
+      <div class="text">スプレッドシートにまだ繋がっていません。<br>「設定」でGAS URLを貼り付けてください。</div>
+      <span class="arrow">›</span>
+    </div>`;
+  }
+
+  h+=`<div class="date-strip">
+    <button class="nav-btn" onclick="chDay(-1)">◀</button>
+    <div class="date-label">${jpD(curDate)}${isToday(curDate)?'<span class="today-pill">今日</span>':''}</div>
+    <button class="nav-btn" onclick="chDay(1)">▶</button>
+  </div><div class="duty-grid">`;
+
+  duties.forEach((d,i)=>{
+    const col=COLS[i%COLS.length], rec=tr.find(r=>r.dutyId===d.id);
+    const faceHtml=rec&&rec.faceIdx!==undefined?`<span style="font-size:16px">${getFace(rec.faceIdx)}</span> `:'';
+    h+=`<div class="duty-card${rec?' recorded':''}" style="--c:${col.c}" onclick="openRec('${d.id}')">
+      ${rec?'<span class="done-stamp">✅</span>':''}
+      <span class="duty-emoji">${d.emoji}</span>
+      <div class="duty-name">${d.name}</div>
+      <span class="duty-who ${rec?'done':'none'}" style="${rec?'background:'+col.c:''}">
+        ${rec ? faceHtml+(rec.faceIdx!==undefined?'記録済み':rec.name+'さん') : '未記録'}
+      </span>
+    </div>`;
+  });
+  h+='</div>';
+  document.getElementById('tab-today').innerHTML=h;
+}
+function chDay(dir){curDate=new Date(curDate.getTime()+dir*86400000);render()}
+
+// ---- Modal ----
+function openRec(dutyId){
+  pickD=duties.find(d=>d.id===dutyId);
+  const col=COLS[duties.indexOf(pickD)%COLS.length];
+  const key=dk(curDate), ex=records.find(r=>r.date===key&&r.dutyId===dutyId);
+  let h=`<div class="modal-icon">${pickD.emoji}</div>
+  <div class="modal-title">${pickD.name}</div>`;
+
+  if(ex){
+    const face=ex.faceIdx!==undefined?getFace(ex.faceIdx):'✅';
+    h+=`<div style="text-align:center;margin-bottom:16px">
+      <span style="font-size:64px">${face}</span>
+      ${ex.faceIdx===undefined?`<div style="font-size:14px;font-weight:800;margin-top:4px">${ex.name}さん</div>`:''}
+    </div>
+    <div class="smsg s-ok" style="margin-bottom:14px">✅ 記録済み（${ex.time}）</div>
+    <button class="rec-btn" style="background:#FFB3B3;margin-bottom:8px" onclick="delRec('${ex.id}')">記録を取り消す</button>`;
+  } else if(pickD.charPick){
+    h+=`<div class="modal-sub">👇 タップしてね</div>`;
+    if(!students.length){
+      h+=`<div class="smsg s-info">設定タブで生徒を追加してください</div>`;
+    } else {
+      h+=`<div class="char-grid">`;
+      students.forEach((s,i)=>{
+        h+=`<button class="char-btn" onclick="pickChar(${i},'${s.id}','${s.name}')">
+          <span class="char-face">${getFace(i)}</span>
+          <div class="char-name">${s.name}</div>
+        </button>`;
+      });
+      h+=`</div>`;
+    }
+  } else {
+    h+=`<div class="modal-sub">なまえを入れてね</div>
+    <input class="name-input" id="nin" placeholder="なまえ" autocomplete="off" onkeydown="if(event.key==='Enter')doRec()">
+    <div id="rstat"></div>
+    <button class="rec-btn" style="background:${col.c}" id="rbtn" onclick="doRec()">✅ 記録する</button>`;
+  }
+  h+=`<button class="cancel-btn" onclick="closeM()">とじる</button>`;
+  document.getElementById('mi').innerHTML=h;
+  document.getElementById('modal').style.display='flex';
+  if(!pickD.charPick&&!ex) setTimeout(()=>{const inp=document.getElementById('nin');if(inp)inp.focus()},200);
+}
+
+async function pickChar(faceIdx,studentId,studentName){
+  const now=new Date();
+  const rec={
+    id:'r'+Date.now(), date:dk(curDate),
+    time:('0'+now.getHours()).slice(-2)+'時'+('0'+now.getMinutes()).slice(-2)+'分',
+    dutyId:pickD.id, duty:pickD.name, emoji:pickD.emoji,
+    name:studentName, faceIdx, synced:false
+  };
+  records.push(rec); await save('rcs8',records);
+  const face=getFace(faceIdx);
+  document.getElementById('mi').innerHTML=`
+    <div class="success-wrap">
+      <span style="font-size:72px;display:block;margin-bottom:10px;animation:pop 0.35s cubic-bezier(.36,.07,.19,.97)">${face}</span>
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px">記録しました！</div>
+      <div style="font-size:13px;color:#AAA;margin-bottom:14px">${pickD.emoji} ${pickD.name} ・ ${rec.time}</div>
+      <div id="sync-msg"><div class="smsg s-send">📡 スプレッドシートに送信中...</div></div>
+    </div>
+    <button class="cancel-btn" onclick="closeM();render()">とじる</button>`;
+  const sent=await sendGAS(rec);
+  rec.synced=sent; await save('rcs8',records);
+  const el=document.getElementById('sync-msg');
+  if(el) el.innerHTML=sent
+    ?'<div class="smsg s-ok">📊 スプレッドシートに送信しました ✓</div>'
+    :gasUrl
+      ?'<div class="smsg s-err">⚠️ 送信失敗。GAS URLを確認してください</div>'
+      :'<div class="smsg s-info">📝 設定からGAS URLを登録するとシートに記録されます</div>';
+}
+
+async function doRec(){
+  const inp=document.getElementById('nin');
+  const name=(inp?inp.value:'').trim();
+  if(!name){if(inp){inp.style.borderColor='#FF6B6B';inp.focus();}return}
+  const btn=document.getElementById('rbtn'); if(btn)btn.disabled=true;
+  const now=new Date();
+  const rec={
+    id:'r'+Date.now(), date:dk(curDate),
+    time:('0'+now.getHours()).slice(-2)+'時'+('0'+now.getMinutes()).slice(-2)+'分',
+    dutyId:pickD.id, duty:pickD.name, emoji:pickD.emoji,
+    name, faceIdx:undefined, synced:false
+  };
+  records.push(rec); await save('rcs8',records);
+  setStat('send','📡 スプレッドシートに送信中...');
+  const sent=await sendGAS(rec);
+  rec.synced=sent; await save('rcs8',records);
+  document.getElementById('mi').innerHTML=`
+    <div class="success-wrap">
+      <span class="big">✅</span>
+      <div style="font-size:17px;font-weight:800;margin-bottom:4px">${name}さん、記録しました！</div>
+      <div style="font-size:13px;color:#AAA;margin-bottom:14px">${pickD.emoji} ${pickD.name} ・ ${rec.time}</div>
+      ${sent?'<div class="smsg s-ok">📊 スプレッドシートに送信しました ✓</div>'
+        :gasUrl?'<div class="smsg s-err">⚠️ 送信失敗。GAS URLを確認してください</div>'
+        :'<div class="smsg s-info">📝 設定からGAS URLを登録するとシートに記録されます</div>'}
+    </div>
+    <button class="cancel-btn" onclick="closeM();render()">とじる</button>`;
+}
+
+function setStat(t,m){
+  const el=document.getElementById('rstat'); if(!el)return;
+  const cls=t==='send'?'s-send':t==='ok'?'s-ok':'s-err';
+  el.innerHTML=`<div class="smsg ${cls}">${m}</div>`;
+}
+
+async function sendGAS(rec){
+  if(!gasUrl) return false;
+  try{
+    const res=await fetch(gasUrl,{
+      method:'POST',
+      // no-corsではレスポンスが読めないのでcorsで試みる
+      headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({date:rec.date,time:rec.time,duty:rec.duty,name:rec.name})
+    });
+    return true;
+  } catch(e) {
+    // CORSエラーの場合はno-corsにフォールバック
+    try{
+      await fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({date:rec.date,time:rec.time,duty:rec.duty,name:rec.name})});
+      return true;
+    } catch { return false; }
+  }
+}
+
+async function delRec(id){
+  records=records.filter(r=>r.id!==id); await save('rcs8',records); closeM(); render();
+}
+function closeM(){document.getElementById('modal').style.display='none'; pickD=null;}
+function closeBg(e){if(e.target===document.getElementById('modal'))closeM();}
+
+// ---- History ----
+function renderHistory(){
+  if(!records.length){
+    document.getElementById('tab-history').innerHTML=
+      `<div class="empty"><span class="icon">📝</span><p>まだ記録がありません</p><small>係カードをタップして記録しましょう</small></div>`;
+    return;
+  }
+  const byDate={};
+  [...records].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))
+    .forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r)});
+  let h='';
+  Object.entries(byDate).forEach(([dk2,recs])=>{
+    const d=new Date(dk2+'T00:00:00');
+    h+=`<div class="hist-date-h">${jpD(d)}</div>`;
+    recs.forEach(r=>{
+      const face=r.faceIdx!==undefined?getFace(r.faceIdx):'';
+      h+=`<div class="hist-row">
+        <div class="hist-emoji">${r.emoji}</div>
+        <div class="hist-info"><div class="hist-duty">${r.duty}</div><div class="hist-meta">${r.time}</div></div>
+        ${face?`<div class="hist-face">${face}</div>`:`<div style="font-size:13px;font-weight:700;color:#FF8C69;flex-shrink:0">${r.name}さん</div>`}
+        <div class="dot ${r.synced?'dot-ok':'dot-no'}" title="${r.synced?'送信済み':'未送信'}"></div>
+      </div>`;
+    });
+  });
+  document.getElementById('tab-history').innerHTML=h;
+}
+
+// ---- Settings ----
+function renderSettings(){
+  document.getElementById('tab-settings').innerHTML=`
+  <div class="gas-setup-card">
+    <div class="gas-setup-title">🔗 スプレッドシート連携${gasUrl?'（設定済み ✓）':'（未設定）'}</div>
+    <label class="flabel">① GAS ウェブアプリ URL（Apps Scriptのデプロイ後URL）</label>
+    <input class="url-in${gasUrl?' filled':''}" id="gu" placeholder="https://script.google.com/macros/s/..." value="${gasUrl}">
+    <label class="flabel">② スプレッドシートの URL（「シートを開く」ボタン用）</label>
+    <input class="url-in${sheetUrl?' filled':''}" id="su" placeholder="https://docs.google.com/spreadsheets/d/..." value="${sheetUrl}">
+    <button class="save-btn" onclick="saveUrls()">💾 保存する</button>
+    <div id="usaved"></div>
+  </div>
+  <div class="section-card">
+    <div class="sec-t">🔧 GAS スクリプト（コピーしてApps Scriptに貼り付け）</div>
+    <div class="code-block">${GAS_SCRIPT}</div>
+    <button class="copy-btn" id="cbtn" onclick="copyGAS()">📋 GASコードをコピー</button>
+    <ol class="steps">
+      <li>スプレッドシートを開く → 「拡張機能」→「Apps Script」</li>
+      <li>上のコードを貼り付けて保存（Ctrl+S）</li>
+      <li>「デプロイ」→「新しいデプロイ」→「ウェブアプリ」</li>
+      <li>アクセスできるユーザー：<strong>全員</strong> にする</li>
+      <li>デプロイ後のURLをコピーして上の①に貼り付け</li>
+    </ol>
+  </div>
+  <div class="section-card">
+    <div class="sec-t">👦 生徒一覧（ゴミすてのキャラクター選択）</div>
+    ${students.map((s,i)=>`<div class="list-item">
+      <div class="item-emoji">${getFace(i)}</div>
+      <div class="item-label">${s.name}</div>
+      <button class="del-btn" onclick="delStudent('${s.id}')">×</button>
+    </div>`).join('')}
+    <div class="add-row">
+      <input class="ti" id="ns" placeholder="名前や番号（例：田中 / 1番）" onkeydown="if(event.key==='Enter')addStudent()">
+      <button class="add-btn" onclick="addStudent()">追加</button>
+    </div>
+  </div>
+  <div class="section-card">
+    <div class="sec-t">📋 係の種類</div>
+    ${duties.map(d=>`<div class="list-item">
+      <div class="item-emoji">${d.emoji}</div>
+      <div class="item-label">${d.name}${d.charPick?` <span style="font-size:10px;background:#E8F4FD;color:#1565C0;padding:2px 7px;border-radius:8px;font-weight:700">キャラ選択</span>`:''}</div>
+      <button class="del-btn" onclick="delDuty('${d.id}')">×</button>
+    </div>`).join('')}
+    <div class="add-row">
+      <input class="ep" id="ne" value="⭐" maxlength="2">
+      <input class="ti" id="nd" placeholder="係の名前" onkeydown="if(event.key==='Enter')addDuty()">
+      <button class="add-btn" onclick="addDuty()">追加</button>
+    </div>
+  </div>
+  <div class="danger-box">
+    <div class="danger-t">⚠️ データ管理</div>
+    <div class="list-item" style="border:none;padding:0">
+      <div style="flex:1;font-size:12px;color:#FFAAAA">ローカルの記録をすべて削除</div>
+      <button class="danger-btn" onclick="clearAll()">削除</button>
+    </div>
+  </div>`;
+}
+
+async function saveUrls(){
+  gasUrl=document.getElementById('gu').value.trim();
+  sheetUrl=document.getElementById('su').value.trim();
+  await save('gasU8',gasUrl); await save('shU8',sheetUrl);
+  updSBtn();
+  const m=document.getElementById('usaved');
+  if(m){m.innerHTML='<div class="smsg s-ok" style="margin-top:10px">✅ 保存しました！記録のたびにシートに送信されます</div>';
+    setTimeout(()=>m.innerHTML='',3000);}
+  render();
+}
+function copyGAS(){
+  navigator.clipboard.writeText(GAS_SCRIPT).then(()=>{
+    const b=document.getElementById('cbtn');
+    b.textContent='✅ コピーしました！';b.classList.add('copied');
+    setTimeout(()=>{b.textContent='📋 GASコードをコピー';b.classList.remove('copied')},2200);
+  });
+}
+async function addStudent(){
+  const name=(document.getElementById('ns').value||'').trim(); if(!name)return;
+  students.push({id:'s'+Date.now(),name});
+  document.getElementById('ns').value='';
+  await save('stu8',students); render();
+}
+async function delStudent(id){
+  if(!confirm('削除しますか？'))return;
+  students=students.filter(s=>s.id!==id); await save('stu8',students); render();
+}
+async function addDuty(){
+  const emoji=document.getElementById('ne').value.trim()||'⭐';
+  const name=document.getElementById('nd').value.trim(); if(!name)return;
+  duties.push({id:'d'+Date.now(),name,emoji,charPick:false});
+  document.getElementById('nd').value='';
+  await save('dts8',duties); render();
+}
+async function delDuty(id){
+  if(!confirm('削除しますか？'))return;
+  duties=duties.filter(d=>d.id!==id); await save('dts8',duties); render();
+}
+async function clearAll(){
+  if(!confirm('ローカルの記録をすべて削除しますか？'))return;
+  records=[]; await save('rcs8',records); render();
+}
+
+init();
+</script>
+</body>
+</html>
